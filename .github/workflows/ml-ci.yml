@@ -1,0 +1,49 @@
+name: ML continuous integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-train:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install -e .
+
+      - name: Check code quality
+        run: ruff check .
+
+      - name: Run tests
+        run: pytest -v
+
+      - name: Train model
+        run: python -m ml_project.train
+
+      - name: Upload trained model and metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: trained-model
+          path: artifacts/
+          if-no-files-found: error
+          retention-days: 14
+
